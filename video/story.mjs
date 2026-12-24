@@ -16,7 +16,7 @@ export const DRAWN = [
       [10.6, "Pinch it, throw it, and it hangs on the edge"],
       [12.9, "Two fingers up: the next look"],
       [18.4, "Open hand, then a fist. The picture is gone"],
-      [21.4, "And the next look"],
+      [21.4, "Heat colors. Only colors, it measures nothing"],
     ],
     want: { open: 3, shoot: 2, throw: 1, look: 2, crumple: 1 },
   },
@@ -32,7 +32,7 @@ export const DRAWN = [
     ],
     caps: [
       [0, "Vanish: the app kept a picture of the empty room"],
-      [9.8, "Neon"],
+      [9.4, "Neon"],
       [17.2, "This window shows 3 seconds ago"],
       [26.2, "Freeze: the inside stops, the world goes on"],
     ],

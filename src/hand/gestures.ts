@@ -28,9 +28,11 @@ type Track = {
   ready: boolean;
   over: { print: number; t: number } | null;
   fist: number;
+  /** Since when a hand that holds a print is no longer pinching. */
+  loose: number;
   held: number | null;
   tip: Smooth;
-  path: { t: number; p: Spot }[];
+  path: { t: number; p: Spot; raw: Spot }[];
 };
 
 export const RULES = {
@@ -44,9 +46,28 @@ export const RULES = {
   aim: 350,
   together: 280,
   crumple: 170,
+  loose: 80,
   /** Picture heights a second. */
   throw: 1.15,
 };
+
+/** The fastest movement just before the hand let go. Raw places, because smoothed ones arrive late, over at least 60 ms, so that jitter does not count. */
+function swing(path: { t: number; raw: Spot }[]): Spot {
+  let best: Spot = [0, 0];
+  for (const [i, a] of path.entries())
+    for (const b of path.slice(i + 1)) {
+      const dt = (b.t - a.t) / 1000,
+        v: Spot = [(b.raw[0] - a.raw[0]) / dt, (b.raw[1] - a.raw[1]) / dt];
+      if (dt >= 0.06 && Math.hypot(...v) > Math.hypot(...best)) best = v;
+    }
+  return best;
+}
+
+/** The tracker sometimes reports one hand twice for a moment. Keeps the surer one. */
+const single = (hands: Hand[]) =>
+  hands.filter((h, i) => !hands.some((o, k) => k !== i && dist(h.points[9]!, o.points[9]!) < Math.max(read(h).size, read(o).size) * 0.4 && (o.score > h.score || (o.score === h.score && k < i))));
+
+const letGo = (print: number, speed: Spot): Event => (Math.hypot(...speed) > RULES.throw ? { type: "throw", print, speed } : { type: "drop", print });
 
 export class Gestures {
   #tracks: Track[] = [];
@@ -71,7 +92,8 @@ export class Gestures {
   #gap = 33;
 
   /** `hands` are the hands in one camera picture, `t` its time in milliseconds. */
-  next(hands: Hand[], t: number, prints: readonly Target[] = []): Seen {
+  next(found: Hand[], t: number, prints: readonly Target[] = []): Seen {
+    const hands = single(found);
     const events: Event[] = [];
     // On a slow device the pictures come far apart. Hands must not be forgotten in between.
     if (this.#before) this.#gap += (Math.min(600, t - this.#before) - this.#gap) * 0.3;
@@ -116,7 +138,20 @@ export class Gestures {
       let k = near && near.d < 0.3 + reading.size ? near.k : null;
       if (k) free.delete(k);
       else {
-        k = { id: this.#next++, hand, read: reading, seen: t, pinched: true, ready: false, over: null, fist: 0, held: null, tip: new Smooth(1.6, 12), path: [] };
+        k = {
+          id: this.#next++,
+          hand,
+          read: reading,
+          seen: t,
+          pinched: true,
+          ready: false,
+          over: null,
+          fist: 0,
+          loose: 0,
+          held: null,
+          tip: new Smooth(1.6, 12),
+          path: [],
+        };
         this.#tracks.push(k);
       }
       k.hand = hand;
@@ -125,7 +160,8 @@ export class Gestures {
     }
     this.#tracks = this.#tracks.filter((k) => {
       const keep = t - k.seen < Math.max(300, this.#gap * 2.2);
-      if (!keep && k.held !== null) events.push({ type: "drop", print: k.held });
+      // A hand that swings out of the picture, or too fast to see, has thrown the print.
+      if (!keep && k.held !== null) events.push(letGo(k.held, swing(k.path)));
       return keep;
     });
   }
@@ -173,7 +209,7 @@ export class Gestures {
     // Both hands pinch shut: that is the shutter.
     if (this.#open && pair && !this.#shut && t - this.#opened > RULES.aim) {
       const shut = pair.every((k) => k.read.gap < 0.42 && k.read.reach > 0.8);
-      if (shut && t - this.#last <= Math.max(RULES.together, this.#gap * 1.6)) {
+      if (shut && t - this.#last <= Math.max(RULES.together, this.#gap * 3.2)) {
         // The picture is from just before the fingers began to close.
         const wide = Math.max(...this.#aims.map((a) => a.gap)),
           best = this.#aims.filter((a) => a.gap > wide * 0.85).at(-1);
@@ -185,8 +221,8 @@ export class Gestures {
         return;
       }
     }
-    if (!good && this.#open && t - this.#last > Math.max(pair ? RULES.together : RULES.close, this.#gap * 1.6)) this.#finish(events);
-    if (!good && !this.#open && t - this.#last > Math.max(RULES.close, this.#gap * 1.6)) this.#pair = null;
+    if (!good && this.#open && t - this.#last > Math.max(pair ? RULES.together : RULES.close, this.#gap * 3.2)) this.#finish(events);
+    if (!good && !this.#open && t - this.#last > Math.max(RULES.close, this.#gap * 3.2)) this.#pair = null;
   }
 
   #finish(events: Event[]) {
@@ -231,8 +267,8 @@ export class Gestures {
         tip: Spot = [(h[4]![0] + h[8]![0]) / 2, (h[4]![1] + h[8]![1]) / 2],
         palm: Spot = [h[9]![0], h[9]![1]];
       const s = k.tip.next(tip, t) as Spot;
-      k.path.push({ t, p: s });
-      while (k.path.length > 2 && t - k.path[0]!.t > 160) k.path.shift();
+      k.path.push({ t, p: s, raw: tip });
+      while (k.path.length > 2 && t - k.path[0]!.t > Math.max(160, this.#gap * 2.2)) k.path.shift();
       // Different limits for closing and opening, so a pinch does not flicker.
       const pinch = !fist && reach >= 0.84 && gap < (k.pinched ? 0.5 : 0.36);
       if (!pinch && !fist && gap > 0.5) k.ready = true;
@@ -243,12 +279,11 @@ export class Gestures {
           if (t - k.fist >= RULES.crumple) this.#crumple(k, k.held, events);
         } else {
           k.fist = 0;
-          if (!pinch) {
-            const a = k.path[0]!,
-              b = k.path.at(-1)!,
-              dt = Math.max(16, b.t - a.t) / 1000,
-              speed: Spot = [(b.p[0] - a.p[0]) / dt, (b.p[1] - a.p[1]) / dt];
-            events.push(Math.hypot(...speed) > RULES.throw ? { type: "throw", print: k.held, speed } : { type: "drop", print: k.held });
+          // Fast hands are blurred, and a pinch can be misread in one picture. So look a moment longer before letting go.
+          if (pinch) k.loose = 0;
+          else k.loose ||= t;
+          if (k.loose && t - k.loose >= RULES.loose) {
+            events.push(letGo(k.held, swing(k.path)));
             k.held = null;
           }
         }
@@ -264,6 +299,7 @@ export class Gestures {
           const grab = under(tip, size * 0.35);
           if (grab) {
             k.held = grab.id;
+            k.loose = 0;
             taken.add(grab.id);
             events.push({ type: "grab", print: grab.id });
           }

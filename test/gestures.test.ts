@@ -90,6 +90,10 @@ describe("gestures do not get mixed up", () => {
     expect(play([[600, [hand("two", 0.5, 0.6)]], [600, []], [600, [hand("two", 0.5, 0.6)]]]).names).toEqual(["look", "look"]);
     expect(play([[200, [hand("two", 0.5, 0.6)]], [600, []]]).names).toEqual([]);
   });
+  it("one hand reported twice is one hand", () => {
+    const twice = [hand("open", 0.5, 0.6), { ...hand("open", 0.505, 0.6), score: 0.7 }];
+    expect(play([[300, twice]]).last.hands).toBe(1);
+  });
   it("still works when the hands are found only three times a second", () => {
     const g = new Gestures(),
       names: string[] = [];

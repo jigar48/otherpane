@@ -64,16 +64,16 @@ function clock() {
 
 /**
  * Films one clip in the app. `acts` are [second, function in the page], `from` and `to` say what to keep.
- * Returns how many pictures were kept and what the app noticed.
+ * Without `dir` nothing is saved, without `clip` the site's own sample clip plays. Returns how many pictures were kept and what the app noticed.
  */
-export async function film({ browser, home, clip, dir, size, scale, from, to, acts, fps = 30, say }) {
-  mkdirSync(dir, { recursive: true });
+export async function film({ browser, home, clip, dir, size = [900, 640], scale = 1, from = 0, to, acts = [], fps = 30, say }) {
+  if (dir) mkdirSync(dir, { recursive: true });
   const c = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: scale, serviceWorkers: "block" }),
     p = await c.newPage();
   p.setDefaultTimeout(60000);
   p.on("pageerror", (e) => console.error(e.message));
   await p.addInitScript(clock);
-  await p.route("**/sample.*", (r) => r.fulfill({ path: clip, contentType: "video/webm", headers: { "accept-ranges": "bytes" } }));
+  if (clip) await p.route("**/sample.*", (r) => r.fulfill({ path: clip, contentType: "video/webm", headers: { "accept-ranges": "bytes" } }));
   await p.goto(home);
   await p.evaluate(() => document.querySelector("#try").click()); // A normal click waits for the clock, and the clock is ours.
   const tick = (at) => p.evaluate(([ms, at]) => window.tick(ms, at), [1000 / fps, at]);
@@ -86,7 +86,7 @@ export async function film({ browser, home, clip, dir, size, scale, from, to, ac
     const t = i / fps;
     while (todo.length && todo[0][0] <= t) await p.evaluate(todo.shift()[1]);
     await tick(t + 0.5 / fps);
-    if (t < from) continue;
+    if (!dir || t < from) continue;
     const { data } = await (p.cdp ??= await c.newCDPSession(p)).send("Page.captureScreenshot", { format: "jpeg", quality: 94 });
     writeFileSync(join(dir, `${String(n++).padStart(5, "0")}.jpg`), Buffer.from(data, "base64"));
     if (n % 150 === 0) say?.(`${n} pictures`);

@@ -102,6 +102,13 @@ export function more() {
   return { length: 36, keys: s.keys, body };
 }
 
+/** One pose for the thumbnail. */
+export function still() {
+  const s = script();
+  s.frame(0, { wide: 0.23, y: 0.02 }).frame(0.8, { wide: 0.23, y: 0.02 }).frame(1.7, { wide: 0.29, y: 0.225, turn: 0.1, lean: 0.05 }).frame(2.2, { wide: 0.29, y: 0.225, turn: 0.1, lean: 0.05 });
+  return { length: 2.2, keys: s.keys, body: () => ({ x: 0, y: 0, show: true, turn: 0 }) };
+}
+
 export function state(play, t) {
   const body = play.body?.(t) ?? { x: 0, y: 0, show: true },
     hand = (keys, k) => {

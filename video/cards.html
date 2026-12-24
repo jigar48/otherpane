@@ -12,11 +12,11 @@ h1 { position: absolute; left: 110px; font-weight: 820; font-stretch: 78%; lette
 #end h1 { top: 210px; } #end .line { position: absolute; left: 114px; font: 620 46px/1.25 O; max-width: 1560px; } #end .small { position: absolute; left: 114px; font-size: 32px; line-height: 1.4; max-width: 1500px; } #end .by { position: absolute; left: 114px; bottom: 88px; font: 720 44px/1.4 O; } #end .by span { font-weight: 480; }
 </style>
 <svg width="0" height="0" style="position:absolute"><symbol id="mark" viewBox="0 0 64 64"><g transform="rotate(-9 32 32)" fill="none" stroke-linejoin="round" stroke-linecap="round"><rect x="20" y="20" width="24" height="24" fill="#fbfaf6"/><path d="M36 11H11v25M28 53h25V28" stroke="currentColor" stroke-width="9"/></g></symbol></svg>
-<div class="p" id="open"><div class="brand"><svg><use href="#mark"/></svg>Otherpane</div><h1 style="top:330px;font-size:168px"><span>Make a</span><span id="wide">frame.</span><span>Change what’s inside.</span></h1><div class="shot" style="left:1010px;top:96px;width:800px;height:520px"><img src="../docs/still.jpg"></div></div>
+<div class="p" id="open"><div class="brand"><svg><use href="#mark"/></svg>Otherpane</div><h1 style="top:330px;font-size:168px"><span>Make a</span><span id="wide">frame.</span><span>Change what’s inside.</span></h1><div class="shot" style="left:1150px;top:84px;width:680px;height:452px"><img src="../docs/still.jpg"></div></div>
 <div class="p" id="cap"><p></p></div>
 <div class="p" id="net"></div>
 <div class="p" id="end"><div class="brand"><svg><use href="#mark"/></svg>Otherpane</div><h1></h1><p class="line"></p><p class="small"></p><p class="by"><b></b><br><span></span></p></div>
-<div class="p" id="thumb"><img src="../docs/still.jpg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div>
+<div class="p" id="thumb"><img src="../docs/still.jpg" style="position:absolute;left:0;top:-20px;width:1920px"><div style="position:absolute;inset:790px 0 0;background:#ff5c3a"><h1 style="left:84px;top:42px;font-size:111px"><span>Make a frame. Change what’s inside.</span></h1><div class="brand" style="left:88px;top:176px;font-size:46px"><svg style="width:74px;height:74px"><use href="#mark"/></svg>Otherpane</div><p style="position:absolute;right:88px;top:190px;font:640 40px O">Free, in your browser</p></div></div>
 <script>
 const $ = (s) => document.querySelector(s), on = (id) => document.querySelectorAll(".p").forEach((p) => p.classList.toggle("on", p.id === id)), ease = (t) => { t = Math.max(0, Math.min(1, t)); return 1 - (1 - t) ** 3; };
 const rise = (e, k, d = 40) => { e.style.opacity = k; e.style.transform = `translateY(${(1 - k) * d}px)`; };
@@ -24,6 +24,7 @@ window.caption = (t) => { on("cap"); $("#cap p").textContent = t; };
 window.net = (d) => { on("net"); $("#net").innerHTML = `<h2>What left this computer</h2><div class="n"><div><b>${d.total}</b>requests, all to load the app’s own files</div><div><b>${d.outside}</b>to any other site</div><div><b>${d.bytes}</b>bytes of camera pictures sent</div></div><ul>${d.rows.map((r) => `<li><span>${r}</span><span>sent 0 bytes</span></li>`).join("")}</ul>`; };
 window.words = (w) => { $("#end h1").innerHTML = w.big.map((l) => `<span>${l}</span>`).join(""); $("#end h1").style.fontSize = w.size; $("#end .line").textContent = w.line; $("#end .small").textContent = w.small; $("#end .line").style.top = w.at + "px"; $("#end .small").style.top = w.at + 150 + "px"; $("#end .by b").textContent = w.by; $("#end .by span").textContent = w.link; };
 window.seek = (kind, t) => {
+  if (kind === "thumb") return on("thumb");
   if (kind === "outro") { on("end"); [["h1", .1], [".line", .5], [".small", 1], [".by", 1.5]].forEach(([s, d]) => rise($(`#end ${s}`), ease((t - d) / .7))); return; }
   on("open"); const l = document.querySelectorAll("#open h1 span"); [0, .25, .95].forEach((d, i) => rise(l[i], ease((t - .15 - d) / .5)));
   $("#wide").style.fontStretch = 78 + 66 * ease((t - .6) / .9) + "%";

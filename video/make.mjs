@@ -1,12 +1,12 @@
 // Films the product video from the real app.   npm run build && node video/make.mjs <folder with clips as .webm> <out.mp4>
-// The app is driven one picture at a time (see step.mjs), so the film is smooth. It says nothing about speed; reports/ does.
+// The app is driven one picture at a time (see e2e/step.mjs), so the film is smooth. It says nothing about speed; reports/ does.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { start } from "../e2e/recorder.mjs";
-import { film } from "./step.mjs";
+import { film } from "../e2e/step.mjs";
 import { DRAWN } from "./story.mjs";
 
 const [clips, out] = process.argv.slice(2).map((f) => resolve(f)),

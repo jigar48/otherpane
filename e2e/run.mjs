@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { camera, live, names, start } from "./recorder.mjs";
+import { film } from "./step.mjs";
 
 const ffmpeg = process.env.FFMPEG_PATH ?? "ffmpeg",
   work = mkdtempSync(join(tmpdir(), "otherpane-e2e-")),
@@ -62,21 +63,28 @@ const desk = { viewport: { width: 1000, height: 700 } },
   CENTER = [38, 14, 58, 32];
 
 const tests = {
-  "Hands do everything, and nothing leaves the device": {
+  "Camera on: hands open the window, and nothing leaves the device": {
     film: () => cameraFilm("all", "scale=960:-2"),
     async run({ page, s }) {
       const p = await page({ permissions: ["camera"] }, "#go");
-      await until(p, () => ["open", "shoot", "look", "print"].every((n) => otherpane.log.some((e) => e.type === n)), null, 75000);
-      const all = await names(p);
-      ok(all.length < 60, `too many events: ${all}`);
+      await until(p, () => otherpane.log.some((e) => e.type === "open"), null, 75000);
+      await p.locator("#shoot").click();
+      await until(p, () => otherpane.log.some((e) => e.type === "print"));
+      await p.waitForTimeout(4000);
       const outside = s.leaks();
-      ok(
-        s.seen.some((r) => r.url.endsWith("hand_landmarker.task")),
-        "the recorder must have seen the model being loaded",
-      );
+      ok(s.seen.some((r) => r.url.endsWith("hand_landmarker.task")), "the recorder must have seen the model being loaded");
       ok(!outside.length, `left the device: ${JSON.stringify(outside)}`);
       ok(await p.evaluate(() => !document.cookie && !localStorage.length && !sessionStorage.length), "something about the visitor was stored");
-      return `${s.seen.length} requests, all of them for the site's own files. Seen: ${[...new Set(all)].join(", ")}`;
+      return `${s.seen.length} requests, all of them for the site's own files`;
+    },
+  },
+  "Every gesture in the sample clip, and nothing else": {
+    // Picture by picture, so the result does not depend on how fast this computer is.
+    async run({ s }) {
+      const { seen } = await film({ browser: s.browser, home: s.home, to: 27.5, fps: 15 }),
+        n = (g) => seen.filter((x) => x === g).length;
+      ok(n("open") === 3 && n("shoot") === 2 && n("print") === 2 && n("look") === 2 && n("throw") === 1 && n("crumple") === 1 && n("grab") <= 2, seen.join(" "));
+      return seen.filter((g) => g !== "quality").join(", ");
     },
   },
   "Stop, hiding and leaving switch the camera off": {
@@ -183,18 +191,21 @@ const tests = {
       const p = await page({}, "#try");
       await until(p, () => otherpane.log.some((e) => e.type === "room"));
       await p.locator("#hold").click();
-      await jump(p, 10.5, 300);
+      const slow = (k) => p.evaluate((k) => (document.querySelector("#camera").playbackRate = k), k);
+      await slow(0.4);
+      await jump(p, 9.2);
       await p.locator('button[data-look="freeze"]').click();
-      await p.waitForTimeout(200);
+      await p.waitForTimeout(700);
       const a = await look(p);
       // A lower quality must not lose the frozen picture.
       await p.evaluate(() => (otherpane.speed.level < 2 ? (otherpane.speed.level++, document.querySelector("#camera").dispatchEvent(new Event("resize"))) : 0));
       await p.waitForTimeout(1300);
       const b = await look(p),
         inside = apart(a, b, CENTER),
-        outside = apart(a, b, [68, 14, 92, 40]);
+        outside = apart(a, b, [40, 38, 76, 54]);
       ok(inside < 1.5 && outside > 1.5, `inside moved ${inside.toFixed(1)}, outside ${outside.toFixed(1)}`);
       // The person walks in at 2 to 3.2 seconds. Hands make their own frame from 3.8 to 9 seconds, so look before and after that.
+      await slow(1);
       await p.locator('button[data-look="before"]').click();
       await p.locator("#hold").click();
       await jump(p, 0.1, 400);
@@ -241,7 +252,19 @@ const tests = {
       const put = await where();
       ok(put.mode === "resting" && Math.abs(put.x - 0.3) < 0.03 && Math.abs(put.y - 0.4) < 0.05, `dropped at ${JSON.stringify(put)}`);
       await p.mouse.down();
-      await p.mouse.move(...dot(0.75, 0.35), { steps: 3 });
+      // A swing of a tenth of a second, made inside the page, so a slow computer cannot stretch it.
+      await p.evaluate(
+        ([from, to]) => {
+          const c = document.querySelector("#picture"),
+            send = (type, k) => c.dispatchEvent(new PointerEvent(type, { clientX: from[0] + (to[0] - from[0]) * k, clientY: from[1] + (to[1] - from[1]) * k, pointerId: 1, bubbles: true }));
+          for (let i = 1; i <= 6; i++) {
+            for (const t = performance.now(); performance.now() - t < 16; );
+            send("pointermove", i / 6);
+          }
+          send("pointerup", 1);
+        },
+        [dot(0.3, 0.4), dot(0.75, 0.35)],
+      );
       await p.mouse.up();
       ok(["flying", "wall"].includes((await where()).mode), `a fast swing must throw it, it is ${(await where()).mode}`);
       await until(p, () => otherpane.prints.list.every((q) => q.mode === "wall"));
@@ -376,7 +399,8 @@ async function measure(path) {
   return { width: +m[1], height: +m[2] };
 }
 
-let port = 4310,
+// PORT lets two runs with different tests go side by side.
+let port = +(process.env.PORT ?? 4310),
   home = () => "";
 let bad = 0;
 const todo = Object.entries(tests).filter(([n]) => !only.length || only.some((o) => n.toLowerCase().includes(o.toLowerCase())));
@@ -385,8 +409,8 @@ for (const [name, t] of todo) {
   const from = Date.now(),
     trouble = [],
     more = [],
-    film = t.film?.(),
-    s = await start(port++, { args: film ? camera(film) : [] });
+    clip = t.film?.(),
+    s = await start(port++, { args: clip ? camera(clip) : [] });
   home = () => s.home;
   const context = async (o) => {
     const c = await s.browser.newContext({ ...desk, ...o });
