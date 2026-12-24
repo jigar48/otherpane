@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><canvas id="c"></canvas>
+<script type="module">
+// Runs a clip through the app's own hand reading, gestures, prints and drawing, one picture at a time.
+import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
+import { Gestures } from "/src/hand/gestures.ts";
+import { after } from "/src/looks.ts";
+import { Prints } from "/src/prints.ts";
+import { View } from "/src/view/view.ts";
+const finder = await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks("/node_modules/@mediapipe/tasks-vision/wasm"), { baseOptions: { modelAssetPath: "/models/hand_landmarker.task", delegate: "CPU" }, runningMode: "VIDEO", numHands: 2 });
+const view = new View(document.querySelector("#c")), gestures = new Gestures(), prints = new Prints();
+let look = "cartoon", quad = null, shown = 0, n = 0, room = 0;
+const log = [];
+window.start = (w, h, first) => { view.resize(w, h); prints.wide = w / h; look = first ?? look; };
+window.next = async (url, fps) => {
+  const im = new Image(); im.src = url; await im.decode();
+  const t = 1000 + (n++ * 1000) / fps, wide = im.width / im.height;
+  view.take(im, t, true);
+  const r = finder.detectForVideo(im, Math.round(t)), hands = r.landmarks.map((l, i) => ({ score: r.handedness[i][0].score, points: l.map((p) => [(1 - p.x) * wide, p.y, p.z * wide]) }));
+  if (!hands.length && room < 14 && n < 40) view.addRoom(room++);
+  const before = !!quad && shown > 0, seen = gestures.next(hands, t, prints.targets());
+  for (const h of seen.held) prints.drag(h.print, h.x, h.y);
+  for (const e of seen.events) {
+    log.push(`${((t - 1000) / 1000).toFixed(2)} ${e.type}`);
+    if (e.type === "look") look = after(look, true);
+    if (e.type === "shoot") {
+      const got = view.cut(e.at, quad); if (!got) continue;
+      const q = got.quad, mid = [0, 1].map((i) => q.reduce((s, p) => s + p[i], 0) / 4), len = (a, b) => Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1]);
+      const p = prints.add(0.11 + (0.775 * got.taken.image.width) / got.taken.image.height, ...mid, (len(3, 0) + len(2, 1)) / 4 / 0.775, Math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]));
+      view.keepPrint(p.id, got.taken);
+    }
+    if (e.type === "grab") prints.hold(e.print);
+    if (e.type === "drop") prints.drop(e.print);
+    if (e.type === "throw") prints.throw(e.print, ...e.speed);
+    if (e.type === "crumple") prints.crumple(e.print);
+  }
+  if (seen.quad && !before) view.freeze(t);
+  if (seen.quad) quad = seen.quad;
+  shown = Math.max(0, Math.min(1, shown + (seen.quad ? 1 : -1) / fps / 0.16));
+  if (!shown) quad = null;
+  for (const gone of prints.step(1 / fps)) view.dropPrint(gone.id);
+  const touch = !seen.quad && (seen.near !== null || seen.held.length),
+    tips = touch ? hands.map((h) => ({ x: (h.points[4][0] + h.points[8][0]) / 2, y: (h.points[4][1] + h.points[8][1]) / 2, on: !!seen.held.length })) : [];
+  view.draw({ t, quad, shown, look, gain: [1, 1, 1], prints: prints.list, lit: seen.held[0]?.print ?? seen.near, tips, keep: !!seen.quad });
+  return document.querySelector("#c").toDataURL("image/jpeg", 0.94);
+};
+window.log = log;
+window.ready = true;
+</script>

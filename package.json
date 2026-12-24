@@ -1,0 +1,28 @@
+{
+  "name": "otherpane",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/assets.mjs && vite",
+    "build": "node scripts/assets.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "test:browser": "node e2e/run.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
+    "@mediapipe/tasks-vision": "0.10.35"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@webxr-input-profiles/assets": "^1.0.20",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

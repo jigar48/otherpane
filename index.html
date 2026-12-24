@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Otherpane: make a frame with your fingers and the world changes inside it</title>
+<meta name="description" content="Hold up your thumbs and index fingers. A window opens between them, and the picture inside it changes. Runs in your browser. Camera pictures never leave your device.">
+<meta name="theme-color" content="#ff5c3a">
+<meta property="og:title" content="Otherpane">
+<meta property="og:description" content="Make a frame with your fingers and the world changes inside it.">
+<meta property="og:image" content="https://jigar48.github.io/otherpane/share.png">
+<meta property="og:url" content="https://jigar48.github.io/otherpane/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="site.webmanifest">
+<link rel="stylesheet" href="/src/app/style.css">
+</head>
+<body data-mode="start">
+
+<main id="start">
+  <header><a class="brand" href="./" aria-label="Otherpane, start page"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark"/></svg>Otherpane</a></header>
+  <div class="pitch">
+    <h1>Make a <span id="wide">frame.</span> Change what&rsquo;s inside.</h1>
+    <p class="lead">Hold up your thumbs and index fingers. A window opens between them, and the world looks different through it.</p>
+    <p id="trouble" role="alert" hidden><strong></strong> <span></span></p>
+    <div class="row">
+      <button id="go" class="primary">Start camera</button>
+      <button id="try">Try it without a camera</button>
+    </div>
+    <p class="promise">Camera pictures stay on this device. No account, no upload, no face recognition.</p>
+  </div>
+  <figure class="show">
+    <video id="hero" muted loop playsinline preload="auto" poster="hero.webp" aria-label="A drawn person makes a frame with their fingers. Inside it, the room turns into a cartoon, a pencil sketch and neon lines."><source src="hero.webm" type="video/webm"><source src="hero.mp4" type="video/mp4"></video>
+  </figure>
+  <footer>
+    <span>Built by Jigar Prajapati</span>
+    <a href="https://jigar48.github.io/automatewithjigar">Portfolio</a>
+    <a href="https://www.linkedin.com/in/buildaiwith-jigar-prajapati/">LinkedIn</a>
+    <a href="https://github.com/jigar48/otherpane">Code and test results</a>
+    <a href="licenses/README.md">Licenses</a>
+  </footer>
+</main>
+
+<main id="live" hidden>
+  <h1 class="unseen">Otherpane camera</h1>
+  <div id="stage">
+    <canvas id="picture" tabindex="0" aria-label="Your camera picture. Drag a print with the mouse to move it."></canvas>
+    <div id="crop" hidden><i></i><i></i></div>
+    <p id="name" aria-hidden="true"></p>
+    <p id="count" aria-hidden="true" hidden></p>
+    <p id="rec" hidden><i></i><span>0:00</span></p>
+    <div id="say" role="status" aria-live="polite" hidden><span></span><button hidden></button></div>
+    <section id="guide" hidden aria-label="How it works">
+      <ol id="steps"></ol>
+      <div class="row"><span id="loading" role="status"></span><button id="ok" class="primary">Got it</button></div>
+    </section>
+  </div>
+  <div id="dock">
+    <div id="looks" role="radiogroup" aria-label="Look inside the frame"></div>
+    <div class="tools">
+      <button id="shoot" class="primary">Take picture</button>
+      <button id="hold" aria-pressed="false">Frame without hands</button>
+      <button id="clip">Record clip</button>
+      <button id="photos">Pictures <b>0</b></button>
+      <button id="turn" hidden>Other camera</button>
+      <button id="help">Help</button>
+      <button id="stop">Stop</button>
+    </div>
+  </div>
+</main>
+
+<dialog id="wall" aria-labelledby="wall-title">
+  <h2 id="wall-title">Your pictures</h2>
+  <p id="none">No pictures yet. Close both hands while the window is open, or press Take picture.</p>
+  <ul id="prints"></ul>
+  <label class="tick"><input type="checkbox" id="sign-wall" checked> Put &ldquo;Otherpane&rdquo; on the collage</label>
+  <p class="small">They are kept only while this page is open. Save the ones you like.</p>
+  <div class="row"><button id="collage" class="primary">Save all as one collage</button><button data-close>Close</button></div>
+</dialog>
+
+<dialog id="maker" aria-labelledby="maker-title">
+  <h2 id="maker-title">Record a clip</h2>
+  <div id="before">
+    <p>Up to 15 seconds, without sound. It starts after 3 seconds, so you can get your hands ready.</p>
+    <fieldset><legend>Shape</legend>
+      <label class="tick"><input type="radio" name="shape" value="tall" checked> Tall, 1080 &times; 1350</label>
+      <label class="tick"><input type="radio" name="shape" value="square"> Square, 1080 &times; 1080</label>
+    </fieldset>
+    <label class="tick"><input type="checkbox" id="sign-clip" checked> Small &ldquo;Otherpane&rdquo; in the corner</label>
+    <div class="row"><button id="record" class="primary">Start</button><button data-close>Cancel</button></div>
+  </div>
+  <div id="after" hidden>
+    <video id="result" controls playsinline loop muted></video>
+    <p id="kind" class="small"></p>
+    <div class="row"><button id="save-clip" class="primary">Save video</button><button id="share-clip" hidden>Share</button><button id="again">Record again</button><button data-close>Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="more" aria-labelledby="more-title">
+  <h2 id="more-title">Gestures and buttons</h2>
+  <table>
+    <thead><tr><th>To do this</th><th>With your hands</th><th>Or</th></tr></thead>
+    <tbody>
+      <tr><td>Open the window</td><td>Thumbs and index fingers make a frame, other fingers folded</td><td>Frame without hands, then drag it or its corners</td></tr>
+      <tr><td>Next look</td><td>One hand, two fingers up like a V, for a moment</td><td>Pick a look, or press 1 to 7</td></tr>
+      <tr><td>Take a picture</td><td>While framing, close thumb and index finger on both hands</td><td>Take picture, or the space bar</td></tr>
+      <tr><td>Move a print</td><td>Pinch it</td><td>Drag it</td></tr>
+      <tr><td>Throw it to the edge</td><td>Pinch, swing, let go</td><td>Drag fast and let go</td></tr>
+      <tr><td>Delete it</td><td>Open hand on the print, then make a fist</td><td>Pictures, then Delete</td></tr>
+    </tbody>
+  </table>
+  <h2>Empty room for Vanish</h2>
+  <p id="room-state"></p>
+  <div class="row"><button id="room">Save the empty room</button></div>
+  <h2>Speed on this device</h2>
+  <pre id="speed"></pre>
+  <div class="row"><button id="copy">Copy</button><button data-close class="primary">Close</button></div>
+</dialog>
+
+<video id="camera" muted playsinline hidden></video>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="mark" viewBox="0 0 64 64"><g transform="rotate(-9 32 32)" fill="none" stroke-linejoin="round" stroke-linecap="round"><rect x="20" y="20" width="24" height="24" fill="var(--pane, #ff5c3a)" stroke="none"/><path d="M36 11H11v25M28 53h25V28" stroke="currentColor" stroke-width="9"/></g></symbol></svg>
+<script type="module" src="/src/app/main.ts"></script>
+</body>
+</html>

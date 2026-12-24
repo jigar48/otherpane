@@ -1,0 +1,1 @@
+{ "name": "Otherpane", "short_name": "Otherpane", "description": "Make a frame with your fingers and the world changes inside it.", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ff5c3a", "theme_color": "#ff5c3a", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
