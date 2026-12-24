@@ -194,16 +194,17 @@ const tests = {
         inside = apart(a, b, CENTER),
         outside = apart(a, b, [68, 14, 92, 40]);
       ok(inside < 1.5 && outside > 1.5, `inside moved ${inside.toFixed(1)}, outside ${outside.toFixed(1)}`);
-      // The person walks in at 2 to 3.2 seconds and frames their own chest from 3.8 seconds on.
-      await p.locator("#hold").click();
+      // The person walks in at 2 to 3.2 seconds. Hands make their own frame from 3.8 to 9 seconds, so look before and after that.
       await p.locator('button[data-look="before"]').click();
+      await p.locator("#hold").click();
       await jump(p, 0.1, 400);
       const empty = await look(p),
         reach = (t) => until(p, (t) => document.querySelector("#camera").currentTime > t, t);
-      await reach(4.2);
-      const early = apart(empty, await look(p), [43, 25, 52, 28]);
-      await reach(8.2);
-      const late = apart(empty, await look(p), [42, 19, 54, 25]);
+      await p.locator("#hold").click();
+      await reach(3.25);
+      const early = apart(empty, await look(p), CENTER);
+      await reach(10.2);
+      const late = apart(empty, await look(p), CENTER);
       ok(early < 8 && late > 24, `difference from the empty room in the window: ${early.toFixed(1)} early, ${late.toFixed(1)} later`);
       return `frozen part moved ${inside.toFixed(1)}, the rest ${outside.toFixed(1)}. Past window: ${early.toFixed(1)} while the room was still empty 3 seconds before, ${late.toFixed(1)} after`;
     },

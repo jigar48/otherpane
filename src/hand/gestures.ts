@@ -67,10 +67,15 @@ export class Gestures {
   #signSeen = 0;
   #one = 0;
   #oneSeen = 0;
+  #before = 0;
+  #gap = 33;
 
   /** `hands` are the hands in one camera picture, `t` its time in milliseconds. */
   next(hands: Hand[], t: number, prints: readonly Target[] = []): Seen {
     const events: Event[] = [];
+    // On a slow device the pictures come far apart. Hands must not be forgotten in between.
+    if (this.#before) this.#gap += (Math.min(600, t - this.#before) - this.#gap) * 0.3;
+    this.#before = t;
     this.#follow(hands, t, events);
     this.#window(t, events);
     this.#look(t, events);
@@ -119,7 +124,7 @@ export class Gestures {
       k.seen = t;
     }
     this.#tracks = this.#tracks.filter((k) => {
-      const keep = t - k.seen < 300;
+      const keep = t - k.seen < Math.max(300, this.#gap * 2.2);
       if (!keep && k.held !== null) events.push({ type: "drop", print: k.held });
       return keep;
     });
@@ -168,7 +173,7 @@ export class Gestures {
     // Both hands pinch shut: that is the shutter.
     if (this.#open && pair && !this.#shut && t - this.#opened > RULES.aim) {
       const shut = pair.every((k) => k.read.gap < 0.42 && k.read.reach > 0.8);
-      if (shut && t - this.#last <= RULES.together) {
+      if (shut && t - this.#last <= Math.max(RULES.together, this.#gap * 1.6)) {
         // The picture is from just before the fingers began to close.
         const wide = Math.max(...this.#aims.map((a) => a.gap)),
           best = this.#aims.filter((a) => a.gap > wide * 0.85).at(-1);
@@ -180,8 +185,8 @@ export class Gestures {
         return;
       }
     }
-    if (!good && this.#open && t - this.#last > (pair ? RULES.together : RULES.close)) this.#finish(events);
-    if (!good && !this.#open && t - this.#last > RULES.close) this.#pair = null;
+    if (!good && this.#open && t - this.#last > Math.max(pair ? RULES.together : RULES.close, this.#gap * 1.6)) this.#finish(events);
+    if (!good && !this.#open && t - this.#last > Math.max(RULES.close, this.#gap * 1.6)) this.#pair = null;
   }
 
   #finish(events: Event[]) {

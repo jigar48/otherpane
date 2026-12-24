@@ -90,6 +90,12 @@ describe("gestures do not get mixed up", () => {
     expect(play([[600, [hand("two", 0.5, 0.6)]], [600, []], [600, [hand("two", 0.5, 0.6)]]]).names).toEqual(["look", "look"]);
     expect(play([[200, [hand("two", 0.5, 0.6)]], [600, []]]).names).toEqual([]);
   });
+  it("still works when the hands are found only three times a second", () => {
+    const g = new Gestures(),
+      names: string[] = [];
+    for (let i = 0; i < 24; i++) names.push(...g.next(i < 16 ? frame() : [], 1000 + i * 333).events.map((e) => e.type));
+    expect(names).toEqual(["open", "close"]);
+  });
   it("two fingers held sideways or down are not the V sign", () => {
     for (const turn of [-1.6, -1, 1, 1.6, 3.1]) expect(play([[1500, [hand("two", 0.5, 0.6, 1, turn)]]]).names).toEqual([]);
   });
