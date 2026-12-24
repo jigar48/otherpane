@@ -42,7 +42,15 @@ const apart = (a, b, [x0, y0, x1, y1]) => {
   return s / n;
 };
 const jump = async (p, t, wait = 700) => {
-  await p.evaluate((t) => (document.querySelector("#camera").currentTime = t), t);
+  await p.evaluate(
+    (t) =>
+      new Promise((done) => {
+        const v = document.querySelector("#camera");
+        v.addEventListener("seeked", done, { once: true });
+        v.currentTime = t;
+      }).then(() => 0),
+    t,
+  );
   await p.waitForTimeout(wait);
 };
 const lights = (p) => p.evaluate(() => (window.tracks ?? []).map((t) => t.readyState));
@@ -168,13 +176,14 @@ const tests = {
       const empty = await look(p);
       await p.locator("#hold").click();
       // At this moment the person stands in the middle and makes no frame.
+      await p.evaluate(() => (document.querySelector("#camera").playbackRate = 0.3));
       await jump(p, 10.5);
       const seen = {};
       for (const b of await p.locator("#looks button").all()) {
         const id = await b.getAttribute("data-look");
         await b.click();
         ok((await b.getAttribute("aria-checked")) === "true", `${id} is not marked as chosen`);
-        await jump(p, 10.5, 450);
+        await jump(p, 10.5, 900);
         seen[id] = await look(p);
       }
       const ids = Object.keys(seen);

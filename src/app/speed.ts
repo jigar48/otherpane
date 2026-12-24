@@ -49,7 +49,7 @@ export class Speed {
       screen = this.rate("drawn", t);
     // In a dark room the camera itself gets slow. A smaller picture would not help then.
     const cameraIsSlow = screen > 40 && this.handMs < gap;
-    this.#slow = shown < 24 && camera >= 24 && !cameraIsSlow ? this.#slow + 1 : 0;
+    this.#slow = shown < 24 && camera >= 24 && !cameraIsSlow ? this.#slow + (shown < 18 ? 2 : 1) : 0; // Far too slow: do not wait for a second look.
     if (this.#slow < 2 || this.level >= LEVELS.length - 1) return false;
     this.level++;
     this.#slow = 0;

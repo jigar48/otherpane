@@ -45,7 +45,7 @@ What is measured so far, with [public photos and videos of real hands](reports/p
 | Windows opened by any of 32 other hand signs | **0 of 1,600 photos** |
 | Windows or pictures by accident while people talk or sign | **0 in 20.8 minutes** |
 | Look changed by accident in the same videos | 7 times, all in sign language letters with the same two fingers |
-| Speed on the test computer | about 28 pictures a second at medium quality, on a 4-core cloud computer **without a graphics card**. Not measured on a normal laptop yet |
+| Speed on the test computer | about 29 pictures a second at medium quality, on a 4-core cloud computer **without a graphics card**. Not measured on a normal laptop yet |
 
 The app measures itself: open **Help** to see the speed on your device. If it falls below 24 pictures a second, it lowers its own quality.
 
@@ -53,6 +53,7 @@ The app measures itself: open **Help** to see the speed on your device. If it fa
 
 - It needs light, and both hands fully in the picture. Most missed frames happened because only one hand was found.
 - It follows two hands. In a room full of waving people it may follow the wrong ones.
+- It needs a reasonably fast device. On the test computer the hand tracking manages only 9 looks a second. There, with the drawn clip at normal speed, the window opened 15 of 15 times, but only 7 of 10 look changes and 3 of 10 hand-made pictures were noticed. Going through the same clip picture by picture, it notices all of them. The buttons always work.
 - Vanish needs a camera that stays still. If the light or the room changes, save the empty room again.
 - Hands that talk right on top of a print can grab it by accident. Prints move to the edge after 7 seconds, and Undo brings back a crumpled one.
 - "Heat colors" are only colors. A normal camera cannot measure heat.

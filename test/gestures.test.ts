@@ -90,6 +90,16 @@ describe("gestures do not get mixed up", () => {
     expect(play([[600, [hand("two", 0.5, 0.6)]], [600, []], [600, [hand("two", 0.5, 0.6)]]]).names).toEqual(["look", "look"]);
     expect(play([[200, [hand("two", 0.5, 0.6)]], [600, []]]).names).toEqual([]);
   });
+  it("on a slow device a picture still works when one hand is seen closing much later", () => {
+    const g = new Gestures(),
+      names: string[] = [],
+      open = frame(),
+      place = (h: Hand, like: Hand): Hand => ({ ...h, points: h.points.map((p) => [p[0] + like.points[0]![0] - h.points[0]![0], p[1] + like.points[0]![1] - h.points[0]![1], p[2]] as const) }),
+      shut = open.map((h, i) => place(hand("pinch", 0.5, 0.6, i ? -1 : 1), h));
+    let t = 1000;
+    for (const [n, h] of [[8, open], [3, [open[0]!, shut[1]!]], [2, shut]] as const) for (let i = 0; i < n; i++, t += 160) names.push(...g.next([...h], t).events.map((e) => e.type)); // prettier-ignore
+    expect(names).toEqual(["open", "shoot", "close"]);
+  });
   it("one hand reported twice is one hand", () => {
     const twice = [hand("open", 0.5, 0.6), { ...hand("open", 0.505, 0.6), score: 0.7 }];
     expect(play([[300, twice]]).last.hands).toBe(1);

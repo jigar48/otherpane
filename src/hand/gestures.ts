@@ -206,10 +206,13 @@ export class Gestures {
         }
       }
     }
+    // On a slow device one hand is seen closing a few pictures after the other. So wait longer when one is shut already.
+    const half = !!pair?.some((k) => k.read.gap < 0.42 && k.read.reach > 0.8),
+      wait = Math.max(pair ? RULES.together : RULES.close, half ? Math.min(800, this.#gap * 5) : this.#gap * 3.2);
     // Both hands pinch shut: that is the shutter.
     if (this.#open && pair && !this.#shut && t - this.#opened > RULES.aim) {
       const shut = pair.every((k) => k.read.gap < 0.42 && k.read.reach > 0.8);
-      if (shut && t - this.#last <= Math.max(RULES.together, this.#gap * 3.2)) {
+      if (shut && t - this.#last <= wait) {
         // The picture is from just before the fingers began to close.
         const wide = Math.max(...this.#aims.map((a) => a.gap)),
           best = this.#aims.filter((a) => a.gap > wide * 0.85).at(-1);
@@ -221,7 +224,7 @@ export class Gestures {
         return;
       }
     }
-    if (!good && this.#open && t - this.#last > Math.max(pair ? RULES.together : RULES.close, this.#gap * 3.2)) this.#finish(events);
+    if (!good && this.#open && t - this.#last > wait) this.#finish(events);
     if (!good && !this.#open && t - this.#last > Math.max(RULES.close, this.#gap * 3.2)) this.#pair = null;
   }
 
