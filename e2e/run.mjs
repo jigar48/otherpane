@@ -12,7 +12,7 @@ const ffmpeg = process.env.FFMPEG_PATH ?? "ffmpeg",
 /** `cut` is the part of the sample clip to use, as start and length in seconds. */
 const cameraFilm = (name, filter, cut = []) => {
   const file = join(work, `${name}.mjpeg`);
-  execFileSync(ffmpeg, ["-v", "error", "-y", ...(cut.length ? ["-ss", String(cut[0]), "-t", String(cut[1])] : []), "-i", "public/sample.mp4", "-vf", filter, "-q:v", "3", file]);
+  execFileSync(ffmpeg, ["-v", "error", "-y", ...(cut.length ? ["-ss", String(cut[0]), "-t", String(cut[1])] : []), "-i", "public/sample.mp4", "-vf", `${filter},format=yuvj420p`, "-q:v", "3", file]);
   return file;
 };
 const ok = (is, why) => {
@@ -49,6 +49,7 @@ const lights = (p) => p.evaluate(() => (window.tracks ?? []).map((t) => t.readyS
 const watchCamera = (c) =>
   c.addInitScript(() => {
     window.tracks = [];
+    if (!navigator.mediaDevices) return;
     const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     navigator.mediaDevices.getUserMedia = async (o) => {
       window.asked = o;
@@ -120,7 +121,7 @@ const tests = {
     },
   },
   "One hand message": {
-    film: () => cameraFilm("one", "scale=640:-2,drawbox=x=iw/2:y=0:w=iw/2:h=ih:c=gray:t=fill", [4.3, 1]),
+    film: () => cameraFilm("one", "scale=960:-2,drawbox=x=0:y=0:w=iw/2:h=ih:c=gray:t=fill,tpad=stop_mode=clone:stop_duration=5", [23.9, 0.5]),
     async run({ page }) {
       const p = await page({ permissions: ["camera"] }, "#go");
       await p.getByText("I see one hand").waitFor({ timeout: 40000 });
@@ -130,7 +131,7 @@ const tests = {
   "Refused camera, no camera, no graphics": {
     async run({ context, extra }) {
       const c = await context({});
-      await c.addInitScript(() => (navigator.mediaDevices.getUserMedia = async () => Promise.reject(new DOMException("no", window.name || "NotAllowedError"))));
+      await c.addInitScript(() => navigator.mediaDevices && (navigator.mediaDevices.getUserMedia = async () => Promise.reject(new DOMException("no", "NotAllowedError"))));
       const p = await c.newPage();
       await p.goto(home());
       await p.locator("#go").click();
@@ -158,13 +159,14 @@ const tests = {
       await jump(p, 0.4);
       const empty = await look(p);
       await p.locator("#hold").click();
-      await jump(p, 16);
+      // At this moment the person stands in the middle and makes no frame.
+      await jump(p, 10.5);
       const seen = {};
       for (const b of await p.locator("#looks button").all()) {
         const id = await b.getAttribute("data-look");
         await b.click();
         ok((await b.getAttribute("aria-checked")) === "true", `${id} is not marked as chosen`);
-        await jump(p, 16, 500);
+        await jump(p, 10.5, 450);
         seen[id] = await look(p);
       }
       const ids = Object.keys(seen);
@@ -181,30 +183,37 @@ const tests = {
       const p = await page({}, "#try");
       await until(p, () => otherpane.log.some((e) => e.type === "room"));
       await p.locator("#hold").click();
-      await jump(p, 3.5);
+      await jump(p, 10.5, 300);
       await p.locator('button[data-look="freeze"]').click();
       await p.waitForTimeout(200);
       const a = await look(p);
-      await p.waitForTimeout(1500);
+      // A lower quality must not lose the frozen picture.
+      await p.evaluate(() => (otherpane.speed.level < 2 ? (otherpane.speed.level++, document.querySelector("#camera").dispatchEvent(new Event("resize"))) : 0));
+      await p.waitForTimeout(1300);
       const b = await look(p),
         inside = apart(a, b, CENTER),
-        outside = apart(a, b, [16, 14, 32, 40]);
+        outside = apart(a, b, [68, 14, 92, 40]);
       ok(inside < 1.5 && outside > 1.5, `inside moved ${inside.toFixed(1)}, outside ${outside.toFixed(1)}`);
-      // The person walks in at 2 to 3.2 seconds. At 5 seconds the window must still show the empty room.
+      // The person walks in at 2 to 3.2 seconds and frames their own chest from 3.8 seconds on.
+      await p.locator("#hold").click();
       await p.locator('button[data-look="before"]').click();
-      await jump(p, 0.1, 0);
-      await until(p, () => document.querySelector("#camera").currentTime > 4.6 && document.querySelector("#camera").currentTime < 4.95);
-      const early = await look(p);
-      await until(p, () => document.querySelector("#camera").currentTime > 7);
-      const late = await look(p),
-        came = apart(early, late, CENTER);
-      ok(came > 20, `the person should appear in the window about 3 seconds late, change ${came.toFixed(1)}`);
+      await jump(p, 0.1, 400);
+      const empty = await look(p),
+        reach = (t) => until(p, (t) => document.querySelector("#camera").currentTime > t, t);
+      await reach(4.2);
+      const early = apart(empty, await look(p), [43, 25, 52, 28]);
+      await reach(8.2);
+      const late = apart(empty, await look(p), [42, 19, 54, 25]);
+      ok(early < 8 && late > 24, `difference from the empty room in the window: ${early.toFixed(1)} early, ${late.toFixed(1)} later`);
+      return `frozen part moved ${inside.toFixed(1)}, the rest ${outside.toFixed(1)}. Past window: ${early.toFixed(1)} while the room was still empty 3 seconds before, ${late.toFixed(1)} after`;
     },
   },
   "Pictures: take, drag, throw, delete, undo, collage": {
     async run({ page }) {
       const p = await page({}, "#try");
-      await jump(p, 15);
+      // Almost stop the clip, so that its own gestures do not touch the prints.
+      await p.evaluate(() => (document.querySelector("#camera").playbackRate = 0.1));
+      await jump(p, 2.6);
       await p.locator("#shoot").click(); // The first press opens a frame.
       await p.waitForTimeout(500);
       for (const l of ["cartoon", "neon", "pencil"]) {

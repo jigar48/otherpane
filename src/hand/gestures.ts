@@ -66,6 +66,7 @@ export class Gestures {
   #signed = false;
   #signSeen = 0;
   #one = 0;
+  #oneSeen = 0;
 
   /** `hands` are the hands in one camera picture, `t` its time in milliseconds. */
   next(hands: Hand[], t: number, prints: readonly Target[] = []): Seen {
@@ -75,8 +76,10 @@ export class Gestures {
     this.#look(t, events);
     const near = this.#touch(t, prints, events);
     const corners = this.#tracks.filter((k) => k.seen === t && k.read.pose === "corner").length;
-    if (this.#open || hands.length !== 1 || corners !== 1) this.#one = 0;
-    else this.#one ||= t;
+    if (!this.#open && hands.length === 1 && corners === 1) {
+      this.#one ||= t;
+      this.#oneSeen = t;
+    } else if (this.#open || hands.length > 1 || t - this.#oneSeen > 300) this.#one = 0;
     return {
       quad: this.#open && this.#quad ? upright(this.#quad) : null,
       hands: hands.length,

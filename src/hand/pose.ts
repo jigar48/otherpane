@@ -37,10 +37,14 @@ export function read(hand: Hand): Reading {
   const [index, middle, ring, little] = fingers,
     reach = out[0]!,
     thumb = angle(at(2), at(4), at(5), at(8)),
-    vee = angle(at(5), at(8), at(9), at(12));
+    vee = angle(at(5), at(8), at(9), at(12)),
+    // A V stands up, with the tips well apart. People who talk with their hands often stretch the same two fingers sideways.
+    across = (at(8)[0] + at(12)[0] - at(5)[0] - at(9)[0]) / 2,
+    up = (at(5)[1] + at(9)[1] - at(8)[1] - at(12)[1]) / 2,
+    stands = up > Math.abs(across) * 1.2 && Math.hypot(at(8)[0] - at(12)[0], at(8)[1] - at(12)[1]) > size * 0.36;
   let pose: Pose = "none";
   if (index === 1 && middle < 1 && ring < 1 && middle + ring < 0 && gap > 0.6 && thumb > 28) pose = "corner";
-  else if (index === 1 && middle === 1 && ring < 0 && little < 1 && vee > 9) pose = "two";
+  else if (index === 1 && middle === 1 && ring < 0 && little < 1 && vee > 9 && stands) pose = "two";
   else if (reach < 0.82 && middle < 0 && ring < 0 && little < 1) pose = "fist";
   else if (reach >= 0.86 && gap < 0.36) pose = "pinch";
   else if (fingers.every((f) => f === 1)) pose = "open";

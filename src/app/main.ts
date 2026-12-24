@@ -50,6 +50,7 @@ const note = (type: string, t: number, more: object = {}) => {
 };
 
 /* ---------- messages ---------- */
+const WAIT = "Getting the hand tracking ready…";
 type Say = { text: string; until: number; rank: number; button?: string; act?: () => void };
 let saying: Say | null = null;
 function say(text: string, seconds = 4, rank = 1, button?: string, act?: () => void) {
@@ -558,7 +559,7 @@ async function begin(kind: "camera" | "sample") {
   count();
   if (kind === "camera") {
     void camera.several().then((s) => ($("turn").hidden = !s));
-    $("loading").textContent = "Getting the hand tracking ready…";
+    $("loading").textContent = WAIT;
     guide.show(calm.matches);
   }
   pump(mine);
@@ -566,6 +567,7 @@ async function begin(kind: "camera" | "sample") {
   const bad = await engine;
   if (mine !== session) return;
   $("loading").textContent = "";
+  if (saying?.text === WAIT) hush();
   if (bad) return say("The hand tracking did not load. Use the buttons, or reload the page.", 60, 4);
   speed.reset(performance.now());
   navigator.serviceWorker?.controller?.postMessage("keep");
@@ -692,7 +694,7 @@ video.addEventListener("resize", size);
 
 /* ---------- help ---------- */
 guide.over = () => {
-  if (mode === "camera" && document.body.dataset.hands !== "ready") say("Getting the hand tracking ready…", 30, 0);
+  if (mode === "camera" && document.body.dataset.hands !== "ready") say(WAIT, 30, 0);
   canvas.focus({ preventScroll: true });
 };
 const more = $<HTMLDialogElement>("more");

@@ -24,7 +24,7 @@ describe("poses", () => {
   const want: Record<Shape, string> = { corner: "corner", two: "two", pinch: "pinch", fist: "fist", open: "open" };
   for (const s of Object.keys(want) as Shape[])
     it(`${s} is read at any size, tilt and side`, () => {
-      for (const size of [0.05, 0.1, 0.2]) for (const turn of [-0.8, 0, 0.6]) for (const m of [1, -1]) expect(read(hand(s, 0.5, 0.5, m, turn, size)).pose).toBe(want[s]);
+      for (const size of [0.05, 0.1, 0.2]) for (const turn of s === "two" ? [-0.6, 0, 0.6] : [-0.8, 0, 0.6]) for (const m of [1, -1]) expect(read(hand(s, 0.5, 0.5, m, turn, size)).pose).toBe(want[s]);
     });
 });
 
@@ -89,6 +89,9 @@ describe("gestures do not get mixed up", () => {
     expect(play([[1500, [hand("two", 0.5, 0.6)]]]).names).toEqual(["look"]);
     expect(play([[600, [hand("two", 0.5, 0.6)]], [600, []], [600, [hand("two", 0.5, 0.6)]]]).names).toEqual(["look", "look"]);
     expect(play([[200, [hand("two", 0.5, 0.6)]], [600, []]]).names).toEqual([]);
+  });
+  it("two fingers held sideways or down are not the V sign", () => {
+    for (const turn of [-1.6, -1, 1, 1.6, 3.1]) expect(play([[1500, [hand("two", 0.5, 0.6, 1, turn)]]]).names).toEqual([]);
   });
   it("two fingers do nothing with both hands, or while the other hand frames", () => {
     expect(play([[1500, [hand("two", 0.4, 0.6), hand("two", 1.2, 0.6, -1)]]]).names).toEqual([]);

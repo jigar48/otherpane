@@ -75,6 +75,33 @@ export function sample() {
   return { length: 28, keys: s.keys, body };
 }
 
+/** The second film: Vanish, neon, 3 seconds ago and Freeze. */
+export function more() {
+  const s = script(),
+    // Where the person stands: [time, place]. Between two moments they walk.
+    walk = [[0, 1.7], [1.4, 1.7], [2.6, 0], [17.3, 0], [18.2, -0.22], [20.4, -0.22], [21.7, 0.24], [25.4, 0.24], [26.4, 0], [29.2, 0], [30.6, 0.4], [32.6, 0.4], [33.6, 0], [34.4, 0], [35.6, 1.7], [36, 1.7]],
+    x = (t) => {
+      const i = Math.max(1, walk.findIndex((w) => w[0] >= t)),
+        [a, b] = [walk[i - 1], walk[i]];
+      return a[1] + (b[1] - a[1]) * ease(Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))));
+    };
+  s.rest(0).rest(2.7);
+  s.frame(3.5, { wide: 0.24, y: 0.12 }).frame(4.4, { wide: 0.24, y: 0.12 }).frame(5.6, { wide: 0.31, y: 0.14 }).frame(6.7, { wide: 0.27, y: -0.08 }).frame(7.8, { wide: 0.26, y: 0.13, turn: 0.12 }).frame(8.8, { wide: 0.26, y: 0.13 });
+  s.rest(9.6).rest(10);
+  s.frame(10.8, { wide: 0.24, y: 0.1 }).frame(11.8, { wide: 0.37, y: 0.06 }).frame(13, { wide: 0.25, y: 0.1, turn: -0.28 }).frame(14.2, { wide: 0.25, y: 0.1, turn: 0.28 }).frame(15.2, { wide: 0.32, y: 0.08 }).frame(15.9, { wide: 0.32, y: 0.08 });
+  s.rest(16.7).rest(20.4);
+  // The frame points at the place where the person stood 3 seconds before.
+  s.frame(21.7, { x: -0.41, y: 0.14, wide: 0.21 }).frame(24.6, { x: -0.41, y: 0.14, wide: 0.21 }).rest(25.4).rest(27);
+  // The frame stays where it is on the screen, the person steps aside.
+  s.frame(27.9, { x: 0, y: 0.12, wide: 0.25 }).frame(29.2, { x: 0, y: 0.12, wide: 0.25 }).frame(30.6, { x: -0.36, y: 0.12, wide: 0.25 }).frame(32.4, { x: -0.36, y: 0.12, wide: 0.25 });
+  s.rest(33.2).rest(36);
+  const body = (t) => {
+    const v = (x(t + 0.05) - x(t - 0.05)) * 10;
+    return { x: x(t) + Math.sin(t * 0.9) * 0.01, y: Math.abs(Math.sin(t * 7)) * 0.012 * Math.min(1, Math.abs(v)), show: x(t) < 1.65, turn: Math.max(-0.7, Math.min(0.7, v * 0.5)) };
+  };
+  return { length: 36, keys: s.keys, body };
+}
+
 export function state(play, t) {
   const body = play.body?.(t) ?? { x: 0, y: 0, show: true },
     hand = (keys, k) => {

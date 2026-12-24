@@ -152,14 +152,18 @@ export class View {
     this.#paint(to);
   }
 
-  /** Sets the size of all working pictures. Prints and the saved room stay. */
+  /** Sets the size of the working pictures. Prints and the saved room stay. */
   resize(w: number, h: number) {
     if (this.canvas.width === w && this.canvas.height === h && this.#ring.length) return;
+    // Only the size changed, so the frozen picture, the last seconds and the last shots still fit.
+    const same = this.#ring.length > 0 && Math.abs(this.canvas.width / this.canvas.height - w / h) < 0.02;
     this.canvas.width = w;
     this.canvas.height = h;
-    this.#free(...this.#ring, this.#fx, ...this.#shots, ...this.#past, this.#frozen);
+    this.#free(...this.#ring, this.#fx);
     this.#ring = Array.from({ length: 4 }, () => this.#picture(w, h));
     this.#fx = this.#picture(w, h);
+    if (same) return;
+    this.#free(...this.#shots, ...this.#past, this.#frozen);
     this.#shots = Array.from({ length: SHOTS }, () => ({ ...this.#picture(w, h), quad: null }));
     this.#past = [];
     this.#frozen = null;

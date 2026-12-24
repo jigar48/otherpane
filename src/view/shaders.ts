@@ -39,7 +39,7 @@ export const LOOK: Record<LookId, string> = {
       m/=16.; v=abs(v/16.-m*m); float k=v.r+v.g+v.b; if(k<least){ least=k; best=m; }
     }
     float l=lum(best), step5=5., t=l*step5, f=floor(t)+smoothstep(.35,.65,fract(t));
-    vec3 c=best*((f/step5+.06)/max(l,.03)); c=mix(vec3(lum(c)),c,1.18);
+    vec3 c=best*((f/step5+.06)/max(l,.03)); c=mix(vec3(lum(c)),c,1.02);
     float e=length(sobel(uv,dot1*1.3));
     color=vec4(clamp(c,0.,1.)*(1.-.88*smoothstep(.32,.62,e)),1.);
   }`,
