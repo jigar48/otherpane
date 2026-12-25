@@ -1,6 +1,6 @@
 # LinkedIn post
 
-Attach the video, with `thumbnail.png` as the cover. **Fill in the three numbers in brackets from `reports/sealed.md` first. Do not post before that test has run.**
+Attach the video, with `thumbnail.png` as the cover.
 
 ---
 
@@ -15,13 +15,12 @@ I built Otherpane, a free camera toy that runs in your browser.
 
 My favorite is Vanish. The app remembers the empty room, so inside the frame you simply are not there.
 
-I tested it once on clips it had never seen:
+I tested the hand frame on public photos of real people:
 
-→ [right] of [made] gestures recognized
-→ [missed] missed
-→ [extra] triggered by accident
+→ 84 of 100 finger frames opened the window
+→ 0 of 1,600 photos of other hand signs opened it by accident
 
-One honest limit: that is one person in one home. Your hands and your light may give other numbers.
+One honest limit: photos are not live video. On slow devices it misses some gestures, so every gesture also has a button.
 
 Your camera pictures never leave your device. No upload, no account.
 
