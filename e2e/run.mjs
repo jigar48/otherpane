@@ -303,8 +303,17 @@ const tests = {
   },
   "Works without internet after the first visit": {
     async run({ page, s, context }) {
+      s.late(2500);
       const c = await context({}),
-        p = await live(c, home(), "#try");
+        first = await c.newPage();
+      // Stay on the start page until its video plays and the offline copy is made, as a real visitor would.
+      await first.goto(home());
+      await until(first, () => [...document.querySelectorAll("video")].find((v) => v.currentSrc.includes("hero"))?.readyState >= 3);
+      const made = await first.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((r) => setTimeout(r, 15000, false))]));
+      ok(made, "the offline copy was not made");
+      // On GitHub Pages a video kept in pieces broke the offline copy. So the whole file must be asked for again.
+      ok(s.seen.some((r) => /hero\.webm$/.test(r.url) && r.part) && s.seen.some((r) => /hero\.webm$/.test(r.url) && !r.part), "the offline copy must not be made from pieces of a video");
+      const p = await live(c, home(), "#try");
       await until(p, () => document.body.dataset.kept === "yes", null, 40000);
       s.online(false);
       await p.close();

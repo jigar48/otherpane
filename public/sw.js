@@ -2,9 +2,11 @@
 // It only ever answers GET requests for this site's own files, and never sees a camera picture.
 const PAGE = __PAGE__, BIG = __BIG__, STORES = { page: "page-__PAGE_MARK__", big: "big-__BIG_MARK__" };
 const home = self.registration.scope;
+/** The page plays videos in pieces, and the browser may still hold only a piece. So ask for the whole file again. */
+const whole = (f) => new Request(home + f, /\.(webm|mp4)$/.test(f) ? { cache: "reload" } : {});
 
 self.addEventListener("install", (e) => {
-  const list = ["./", ...PAGE.filter((f) => f !== "index.html")];
+  const list = ["", ...PAGE.filter((f) => f !== "index.html")].map(whole);
   e.waitUntil(caches.open(STORES.page).then((c) => c.addAll(list)).then(() => self.skipWaiting()));
 });
 
@@ -50,7 +52,7 @@ self.addEventListener("message", (e) => {
   e.waitUntil(
     (async () => {
       const store = await caches.open(STORES.big);
-      for (const f of BIG) if (!(await store.match(home + f))) await store.add(home + f);
+      for (const f of BIG) if (!(await store.match(home + f))) await store.add(whole(f));
       e.source?.postMessage("kept");
     })().catch(() => {}),
   );

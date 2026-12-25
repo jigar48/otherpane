@@ -7,19 +7,24 @@ export async function start(port, launch = {}) {
   const site = await preview({ preview: { port, strictPort: true }, logLevel: "error" }),
     home = `http://localhost:${port}/`,
     seen = [],
-    state = { online: true };
+    state = { online: true, late: 0 };
   const recorder = http.createServer((req, res) => {
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
-      seen.push({ method: req.method, url: req.url, body: Buffer.concat(chunks).length });
+      seen.push({ method: req.method, url: req.url, body: Buffer.concat(chunks).length, part: !!req.headers.range });
       if (!state.online || !req.url.startsWith(home)) return res.destroy();
-      http
-        .get(req.url, { headers: req.headers }, (r) => {
-          res.writeHead(r.statusCode, r.headers);
-          r.pipe(res);
-        })
-        .on("error", () => res.destroy());
+      const pass = () =>
+        http
+          .get(req.url, { headers: req.headers }, (r) => {
+            // GitHub Pages lets browsers keep files for ten minutes, also parts of a video. The test must do the same.
+            res.writeHead(r.statusCode, { ...r.headers, "cache-control": "max-age=600", ...(r.headers.etag && { etag: r.headers.etag.replace("W/", "") }) });
+            r.pipe(res);
+          })
+          .on("error", () => res.destroy());
+      // A late sw.js: on a real connection the page has begun to play its video by then.
+      if (state.late && req.url.endsWith("/sw.js")) setTimeout(pass, state.late);
+      else pass();
     });
   });
   for (const kind of ["connect", "upgrade"])
@@ -39,6 +44,7 @@ export async function start(port, launch = {}) {
     seen,
     browser,
     online: (on) => (state.online = on),
+    late: (ms) => (state.late = ms),
     /** What left the browser that should not have: another site, or anything with content. */
     leaks: () => seen.filter((r) => !r.url.startsWith(home) || r.method !== "GET" || r.body > 0 || r.url.length > 200 || r.url.includes("?")),
     async stop() {
